@@ -1,0 +1,9 @@
+{
+  "uuid": "dotyear@mhdalik.github.io",
+  "name": "DotYear",
+  "description": "Dot-matrix year progress calendar on your desktop. One dot per day: filled dots are days gone, dim dots are days ahead. Runs as a separate desktop element (never touches your wallpaper), so it survives wallpaper changes.\n\nCustomize dot color/opacity, background color/opacity, size and position from the extension settings.",
+  "shell-version": ["45", "46", "47", "48", "49", "50"],
+  "settings-schema": "org.gnome.shell.extensions.dotyear",
+  "url": "https://github.com/mhdalik/dotyear",
+  "version": 1
+}

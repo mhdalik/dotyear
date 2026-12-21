@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.dotyear"
+          path="/org/gnome/shell/extensions/dotyear/">
+
+    <key name="dot-color" type="s">
+      <default>'#ffffff'</default>
+      <summary>Dot color (hex)</summary>
+    </key>
+    <key name="dot-opacity" type="i">
+      <range min="20" max="255"/>
+      <default>110</default>
+      <summary>Dot opacity (20-255)</summary>
+    </key>
+
+    <key name="bg-color" type="s">
+      <default>'#000000'</default>
+      <summary>Background panel color (hex)</summary>
+    </key>
+    <key name="bg-opacity" type="i">
+      <range min="0" max="255"/>
+      <default>25</default>
+      <summary>Background panel opacity (0-255)</summary>
+    </key>
+
+    <key name="bg-radius" type="i">
+      <range min="0" max="60"/>
+      <default>14</default>
+      <summary>Background corner radius (0-60)</summary>
+    </key>
+
+    <key name="border-enabled" type="b">
+      <default>true</default>
+      <summary>Show a border around the background panel</summary>
+    </key>
+    <key name="border-color" type="s">
+      <default>'#ffffff'</default>
+      <summary>Border color (hex)</summary>
+    </key>
+    <key name="border-opacity" type="i">
+      <range min="0" max="255"/>
+      <default>70</default>
+      <summary>Border opacity (0-255)</summary>
+    </key>
+    <key name="border-width" type="i">
+      <range min="1" max="4"/>
+      <default>1</default>
+      <summary>Border width in pixels (1-4)</summary>
+    </key>
+
+    <key name="size-scale" type="d">
+      <range min="0.3" max="3.0"/>
+      <default>1.0</default>
+      <summary>Size scale</summary>
+    </key>
+    <key name="position-x" type="d">
+      <range min="0.0" max="1.0"/>
+      <default>0.5</default>
+      <summary>Horizontal position (0 = left, 1 = right)</summary>
+    </key>
+    <key name="position-y" type="d">
+      <range min="0.0" max="1.0"/>
+      <default>0.7</default>
+      <summary>Vertical position (0 = top, 1 = bottom)</summary>
+    </key>
+  </schema>
+</schemalist>
