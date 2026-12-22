@@ -17,6 +17,7 @@ export default class DotYearExtension extends Extension {
         this._settings = this.getSettings();
         this._started = false;
         this._area = null;
+        this._repaintId = 0;
         this._state = null;
         this._updateSource = 0;
         this._raiseSource = 0;
@@ -134,15 +135,6 @@ export default class DotYearExtension extends Extension {
             Gio.DBus.system.signal_unsubscribe(this._sleepSub);
             this._sleepSub = 0;
         }
-        this._clearSource('_updateSource');
-        this._clearSource('_raiseSource');
-    }
-
-    _clearSource(name) {
-        if (this[name]) {
-            GLib.Source.remove(this[name]);
-            this[name] = 0;
-        }
     }
 
     // ---- widget ----------------------------------------------------------
@@ -158,7 +150,7 @@ export default class DotYearExtension extends Extension {
             track_hover: false,
             opacity: Main.overview.visible ? 0 : 255,
         });
-        this._area.connect('repaint', area => this._repaint(area));
+        this._repaintId = this._area.connect('repaint', area => this._repaint(area));
         Main.layoutManager._backgroundGroup.add_child(this._area);
 
         this._refreshState();
@@ -167,9 +159,19 @@ export default class DotYearExtension extends Extension {
     }
 
     _destroyWidget() {
-        this._clearSource('_updateSource');
-        this._clearSource('_raiseSource');
+        if (this._updateSource) {
+            GLib.Source.remove(this._updateSource);
+            this._updateSource = 0;
+        }
+        if (this._raiseSource) {
+            GLib.Source.remove(this._raiseSource);
+            this._raiseSource = 0;
+        }
         if (this._area) {
+            if (this._repaintId) {
+                this._area.disconnect(this._repaintId);
+                this._repaintId = 0;
+            }
             this._area.remove_all_transitions();
             this._area.destroy();
             this._area = null;

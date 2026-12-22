@@ -30,102 +30,106 @@ export function daysInMonths(year) {
 }
 
 export function panelSize(scale) {
-    const sc = scale * BASE_SCALE;
-    const w = (BASE.pad * 2 + (BASE.cols - 1) * BASE.pitch + BASE.dot) * sc;
-    const h = (BASE.pad * 2 + (BASE.rows - 1) * BASE.pitch + BASE.dot) * sc;
-    return [Math.ceil(w), Math.ceil(h)];
+    const effectiveScale = scale * BASE_SCALE;
+    const width = (BASE.pad * 2 + (BASE.cols - 1) * BASE.pitch + BASE.dot) * effectiveScale;
+    const height = (BASE.pad * 2 + (BASE.rows - 1) * BASE.pitch + BASE.dot) * effectiveScale;
+    return [Math.ceil(width), Math.ceil(height)];
 }
 
-// "#rrggbb" -> [r, g, b] in 0..1, or the fallback when invalid.
-export function parseHex(str, fallback) {
-    const m = /^#?([0-9a-fA-F]{6})$/.exec(String(str).trim());
-    if (!m)
+// "#rrggbb" -> [red, green, blue] in 0..1, or the fallback when invalid.
+export function parseHex(hexString, fallback) {
+    const match = /^#?([0-9a-fA-F]{6})$/.exec(String(hexString).trim());
+    if (!match)
         return fallback;
-    const n = parseInt(m[1], 16);
-    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+    const value = parseInt(match[1], 16);
+    return [((value >> 16) & 255) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255];
 }
 
-function roundedRect(cr, x, y, w, h, r) {
-    r = Math.min(r, w / 2, h / 2);
-    cr.newSubPath();
-    cr.arc(x + w - r, y + r, r, -Math.PI / 2, 0);
-    cr.arc(x + w - r, y + h - r, r, 0, Math.PI / 2);
-    cr.arc(x + r, y + h - r, r, Math.PI / 2, Math.PI);
-    cr.arc(x + r, y + r, r, Math.PI, 1.5 * Math.PI);
-    cr.closePath();
+function roundedRect(context, posX, posY, width, height, radius) {
+    const cornerRadius = Math.min(radius, width / 2, height / 2);
+    context.newSubPath();
+    context.arc(posX + width - cornerRadius, posY + cornerRadius, cornerRadius, -Math.PI / 2, 0);
+    context.arc(posX + width - cornerRadius, posY + height - cornerRadius, cornerRadius, 0, Math.PI / 2);
+    context.arc(posX + cornerRadius, posY + height - cornerRadius, cornerRadius, Math.PI / 2, Math.PI);
+    context.arc(posX + cornerRadius, posY + cornerRadius, cornerRadius, Math.PI, 1.5 * Math.PI);
+    context.closePath();
 }
 
 /**
- * @param {object} cr Cairo context (logical pixel coordinates)
- * @param {object} s  state: {scale, dotRgb, dotAlpha, bgRgb, bgAlpha,
- *                            radius, borderOn, borderRgb, borderAlpha,
- *                            borderWidth, year, month, day}
- *   dotAlpha / bgAlpha are 0..1, month is 1..12, day is 1..31
+ * @param {object} context Cairo context (logical pixel coordinates)
+ * @param {object} state   {scale, dotRgb, dotAlpha, bgRgb, bgAlpha,
+ *                          radius, borderOn, borderRgb, borderAlpha,
+ *                          borderWidth, year, month, day}
+ *   dotAlpha / bgAlpha / borderAlpha are 0..1, month is 1..12, day is 1..31
  */
-export function drawCalendar(cr, s) {
-    const [w, h] = panelSize(s.scale);
-    const sc = s.scale * BASE_SCALE;
-    const pitch = BASE.pitch * sc;
-    const r = (BASE.dot * sc) / 2;
-    const pad = BASE.pad * sc;
-    const corner = (s.radius ?? BASE.radius) * sc;
+export function drawCalendar(context, state) {
+    const [width, height] = panelSize(state.scale);
+    const effectiveScale = state.scale * BASE_SCALE;
+    const dotPitch = BASE.pitch * effectiveScale;
+    const dotRadius = (BASE.dot * effectiveScale) / 2;
+    const padding = BASE.pad * effectiveScale;
+    const cornerRadius = (state.radius ?? BASE.radius) * effectiveScale;
 
-    cr.save();
-    cr.setOperator(OP_CLEAR);
-    cr.paint();
-    cr.setOperator(OP_OVER);
+    context.save();
+    context.setOperator(OP_CLEAR);
+    context.paint();
+    context.setOperator(OP_OVER);
 
     // Background panel.
-    if (s.bgAlpha > 0) {
-        roundedRect(cr, 0, 0, w, h, corner);
-        cr.setSourceRGBA(s.bgRgb[0], s.bgRgb[1], s.bgRgb[2], s.bgAlpha);
-        cr.fill();
+    if (state.bgAlpha > 0) {
+        roundedRect(context, 0, 0, width, height, cornerRadius);
+        context.setSourceRGBA(state.bgRgb[0], state.bgRgb[1], state.bgRgb[2], state.bgAlpha);
+        context.fill();
     }
 
     // Optional border, drawn inside the panel edge.
-    if (s.borderOn && s.borderAlpha > 0) {
-        const bw = s.borderWidth;
-        roundedRect(cr, bw / 2, bw / 2, w - bw, h - bw, Math.max(0, corner - bw / 2));
-        cr.setSourceRGBA(s.borderRgb[0], s.borderRgb[1], s.borderRgb[2], s.borderAlpha);
-        cr.setLineWidth(bw);
-        cr.stroke();
+    if (state.borderOn && state.borderAlpha > 0) {
+        const borderWidth = state.borderWidth;
+        roundedRect(context, borderWidth / 2, borderWidth / 2,
+            width - borderWidth, height - borderWidth,
+            Math.max(0, cornerRadius - borderWidth / 2));
+        context.setSourceRGBA(state.borderRgb[0], state.borderRgb[1], state.borderRgb[2], state.borderAlpha);
+        context.setLineWidth(borderWidth);
+        context.stroke();
     }
 
     // Dots: two batched paths (elapsed / upcoming) => only two fills.
-    const dim = daysInMonths(s.year);
-    const x0 = pad + r;
-    const y0 = pad + r;
+    const monthLengths = daysInMonths(state.year);
+    const originX = padding + dotRadius;
+    const originY = padding + dotRadius;
 
-    cr.newPath();
-    for (let m = 0; m < 12; m++) {
-        const cy = y0 + m * pitch;
-        for (let d = 0; d < dim[m]; d++) {
-            const elapsed = m + 1 < s.month || (m + 1 === s.month && d + 1 <= s.day);
+    context.newPath();
+    for (let monthIndex = 0; monthIndex < 12; monthIndex++) {
+        const centerY = originY + monthIndex * dotPitch;
+        for (let dayIndex = 0; dayIndex < monthLengths[monthIndex]; dayIndex++) {
+            const elapsed = monthIndex + 1 < state.month ||
+                (monthIndex + 1 === state.month && dayIndex + 1 <= state.day);
             if (!elapsed)
                 continue;
-            const cx = x0 + d * pitch;
-            cr.newSubPath();
-            cr.arc(cx, cy, r, 0, 2 * Math.PI);
+            const centerX = originX + dayIndex * dotPitch;
+            context.newSubPath();
+            context.arc(centerX, centerY, dotRadius, 0, 2 * Math.PI);
         }
     }
-    cr.setSourceRGBA(s.dotRgb[0], s.dotRgb[1], s.dotRgb[2], s.dotAlpha);
-    cr.fill();
+    context.setSourceRGBA(state.dotRgb[0], state.dotRgb[1], state.dotRgb[2], state.dotAlpha);
+    context.fill();
 
-    cr.newPath();
-    for (let m = 0; m < 12; m++) {
-        const cy = y0 + m * pitch;
-        for (let d = 0; d < dim[m]; d++) {
-            const elapsed = m + 1 < s.month || (m + 1 === s.month && d + 1 <= s.day);
+    context.newPath();
+    for (let monthIndex = 0; monthIndex < 12; monthIndex++) {
+        const centerY = originY + monthIndex * dotPitch;
+        for (let dayIndex = 0; dayIndex < monthLengths[monthIndex]; dayIndex++) {
+            const elapsed = monthIndex + 1 < state.month ||
+                (monthIndex + 1 === state.month && dayIndex + 1 <= state.day);
             if (elapsed)
                 continue;
-            const cx = x0 + d * pitch;
-            cr.newSubPath();
-            cr.arc(cx, cy, r, 0, 2 * Math.PI);
+            const centerX = originX + dayIndex * dotPitch;
+            context.newSubPath();
+            context.arc(centerX, centerY, dotRadius, 0, 2 * Math.PI);
         }
     }
-    cr.setSourceRGBA(s.dotRgb[0], s.dotRgb[1], s.dotRgb[2],
-        s.dotAlpha * FUTURE_ALPHA_FACTOR);
-    cr.fill();
+    context.setSourceRGBA(state.dotRgb[0], state.dotRgb[1], state.dotRgb[2],
+        state.dotAlpha * FUTURE_ALPHA_FACTOR);
+    context.fill();
 
-    cr.restore();
+    context.restore();
 }
