@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import GnomeDesktop from 'gi://GnomeDesktop';
 import St from 'gi://St';
 
 import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -18,8 +19,9 @@ export default class DotYearExtension extends Extension {
         this._area = null;
         this._state = null;
         this._updateSource = 0;
-        this._midnightSource = 0;
         this._raiseSource = 0;
+        this._wallClock = null;
+        this._wallClockIds = [];
         this._sleepSub = 0;
         this._startupId = 0;
         this._monitorsId = 0;
@@ -77,8 +79,16 @@ export default class DotYearExtension extends Extension {
                     this._queueRaise();
             });
 
-        // Resume from suspend: GLib timeouts use a monotonic clock that does
-        // not advance while suspended, so re-check the date on wake-up.
+        // WallClock tracks real-time ticks (including midnight), manual
+        // date/time changes, DST, and timezone changes (unlike GLib monotonic
+        // timeouts).
+        this._wallClock = new GnomeDesktop.WallClock();
+        this._wallClockIds = [
+            this._wallClock.connect('notify::clock', () => this._onDayMaybeChanged()),
+            this._wallClock.connect('notify::timezone', () => this._onDayMaybeChanged()),
+        ];
+
+        // Resume from suspend: also re-check immediately on wake-up.
         this._sleepSub = Gio.DBus.system.signal_subscribe(
             'org.freedesktop.login1',
             'org.freedesktop.login1.Manager',
@@ -114,12 +124,17 @@ export default class DotYearExtension extends Extension {
             Main.layoutManager._backgroundGroup.disconnect(this._groupId);
             this._groupId = 0;
         }
+        if (this._wallClock) {
+            for (const id of this._wallClockIds)
+                this._wallClock.disconnect(id);
+            this._wallClockIds = [];
+            this._wallClock = null;
+        }
         if (this._sleepSub) {
             Gio.DBus.system.signal_unsubscribe(this._sleepSub);
             this._sleepSub = 0;
         }
         this._clearSource('_updateSource');
-        this._clearSource('_midnightSource');
         this._clearSource('_raiseSource');
     }
 
@@ -149,11 +164,9 @@ export default class DotYearExtension extends Extension {
         this._refreshState();
         this._applyGeometry();
         this._area.queue_repaint();
-        this._scheduleMidnight();
     }
 
     _destroyWidget() {
-        this._clearSource('_midnightSource');
         this._clearSource('_updateSource');
         this._clearSource('_raiseSource');
         if (this._area) {
@@ -269,29 +282,6 @@ export default class DotYearExtension extends Extension {
             this._refreshState();
             this._area.queue_repaint();
         }
-        this._scheduleMidnight();
-    }
-
-    // One timer per day, aimed just after local midnight (no polling).
-    _scheduleMidnight() {
-        this._clearSource('_midnightSource');
-        if (!this._area)
-            return;
-
-        const now = GLib.DateTime.new_now_local();
-        const next = now.add_days(1);
-        const midnight = GLib.DateTime.new_local(
-            next.get_year(), next.get_month(), next.get_day_of_month(), 0, 0, 1);
-
-        let secs = midnight ? Math.ceil(midnight.difference(now) / 1000000) : 3600;
-        secs = Math.min(Math.max(secs, 1), 86400);
-
-        this._midnightSource = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT,
-            secs, () => {
-                this._midnightSource = 0;
-                this._onDayMaybeChanged();
-                return GLib.SOURCE_REMOVE;
-            });
     }
 }
 
