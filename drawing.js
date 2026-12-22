@@ -29,18 +29,6 @@ export function daysInMonths(year) {
     return [31, isLeapYear(year) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 }
 
-export function dayOfYear(year, month, day) {
-    const dim = daysInMonths(year);
-    let n = day;
-    for (let i = 0; i < month - 1; i++)
-        n += dim[i];
-    return n;
-}
-
-export function daysInYear(year) {
-    return isLeapYear(year) ? 366 : 365;
-}
-
 export function panelSize(scale) {
     const sc = scale * BASE_SCALE;
     const w = (BASE.pad * 2 + (BASE.cols - 1) * BASE.pitch + BASE.dot) * sc;
@@ -91,7 +79,7 @@ export function drawCalendar(cr, s) {
     if (s.bgAlpha > 0) {
         roundedRect(cr, 0, 0, w, h, corner);
         cr.setSourceRGBA(s.bgRgb[0], s.bgRgb[1], s.bgRgb[2], s.bgAlpha);
-        cr.fillPreserve();
+        cr.fill();
     }
 
     // Optional border, drawn inside the panel edge.

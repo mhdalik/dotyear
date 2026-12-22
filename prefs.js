@@ -5,7 +5,9 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
 
-import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+
+import { isLeapYear } from './drawing.js';
 
 const REPO_URL = 'https://github.com/mhdalik/dotyear';
 
@@ -19,10 +21,6 @@ function toHex(rgba) {
     const c = v => Math.round(Math.min(Math.max(v, 0), 1) * 255)
         .toString(16).padStart(2, '0');
     return `#${c(rgba.red)}${c(rgba.green)}${c(rgba.blue)}`;
-}
-
-function isLeap(y) {
-    return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
 }
 
 export default class DotYearPrefs extends ExtensionPreferences {
@@ -45,7 +43,7 @@ export default class DotYearPrefs extends ExtensionPreferences {
         });
         page.add(main);
 
-        const resetBtn = new Gtk.Button({label: 'Reset', valign: Gtk.Align.CENTER});
+        const resetBtn = new Gtk.Button({ label: 'Reset', valign: Gtk.Align.CENTER });
         resetBtn.add_css_class('destructive-action');
         resetBtn.connect('clicked', () => {
             for (const key of APPEARANCE_KEYS)
@@ -71,9 +69,9 @@ export default class DotYearPrefs extends ExtensionPreferences {
         };
 
         const addColor = (group, title, key) => {
-            const row = new Adw.ActionRow({title});
-            const dialog = new Gtk.ColorDialog({title, with_alpha: false});
-            const button = new Gtk.ColorDialogButton({dialog, valign: Gtk.Align.CENTER});
+            const row = new Adw.ActionRow({ title });
+            const dialog = new Gtk.ColorDialog({ title, with_alpha: false });
+            const button = new Gtk.ColorDialogButton({ dialog, valign: Gtk.Align.CENTER });
 
             const load = () => {
                 const rgba = new Gdk.RGBA();
@@ -99,11 +97,11 @@ export default class DotYearPrefs extends ExtensionPreferences {
             return row;
         };
 
-        const addSlider = (group, {title, key, min, max, step, integer, digits = 2}) => {
+        const addSlider = (group, { title, key, min, max, step, integer, digits = 2 }) => {
             const read = () => integer ? settings.get_int(key) : settings.get_double(key);
             const fmt = v => integer ? String(Math.round(v)) : v.toFixed(digits);
 
-            const row = new Adw.ActionRow({title});
+            const row = new Adw.ActionRow({ title });
             const adj = new Gtk.Adjustment({
                 lower: min,
                 upper: max,
@@ -162,20 +160,20 @@ export default class DotYearPrefs extends ExtensionPreferences {
         };
 
         // ---- Dots -----------------------------------------------------------
-        const dots = new Adw.PreferencesGroup({title: 'Dots'});
+        const dots = new Adw.PreferencesGroup({ title: 'Dots' });
         page.add(dots);
         addColor(dots, 'Dot Color', 'dot-color');
-        addSlider(dots, {title: 'Dot Opacity', key: 'dot-opacity', min: 20, max: 255, step: 1, integer: true});
+        addSlider(dots, { title: 'Dot Opacity', key: 'dot-opacity', min: 20, max: 255, step: 1, integer: true });
 
         // ---- Background -----------------------------------------------------
-        const bg = new Adw.PreferencesGroup({title: 'Background'});
+        const bg = new Adw.PreferencesGroup({ title: 'Background' });
         page.add(bg);
         addColor(bg, 'BG Color', 'bg-color');
-        addSlider(bg, {title: 'BG Opacity', key: 'bg-opacity', min: 0, max: 255, step: 1, integer: true});
-        addSlider(bg, {title: 'BG Corner Radius', key: 'bg-radius', min: 0, max: 60, step: 1, integer: true});
+        addSlider(bg, { title: 'BG Opacity', key: 'bg-opacity', min: 0, max: 255, step: 1, integer: true });
+        addSlider(bg, { title: 'BG Corner Radius', key: 'bg-radius', min: 0, max: 60, step: 1, integer: true });
 
         // ---- Border ---------------------------------------------------------
-        const border = new Adw.PreferencesGroup({title: 'Border'});
+        const border = new Adw.PreferencesGroup({ title: 'Border' });
         page.add(border);
         const borderSwitch = new Adw.SwitchRow({
             title: 'Show Border',
@@ -185,31 +183,31 @@ export default class DotYearPrefs extends ExtensionPreferences {
         border.add(borderSwitch);
         const borderRows = [
             addColor(border, 'Border Color', 'border-color'),
-            addSlider(border, {title: 'Border Opacity', key: 'border-opacity', min: 0, max: 255, step: 1, integer: true}),
-            addSlider(border, {title: 'Border Width', key: 'border-width', min: 1, max: 4, step: 1, integer: true}),
+            addSlider(border, { title: 'Border Opacity', key: 'border-opacity', min: 0, max: 255, step: 1, integer: true }),
+            addSlider(border, { title: 'Border Width', key: 'border-width', min: 1, max: 4, step: 1, integer: true }),
         ];
         for (const row of borderRows)
             borderSwitch.bind_property('active', row, 'sensitive', GObject.BindingFlags.SYNC_CREATE);
 
         // ---- Layout ---------------------------------------------------------
-        const layout = new Adw.PreferencesGroup({title: 'Size and Position'});
+        const layout = new Adw.PreferencesGroup({ title: 'Size and Position' });
         page.add(layout);
-        addSlider(layout, {title: 'Size Scale', key: 'size-scale', min: 0.3, max: 3.0, step: 0.05});
-        addSlider(layout, {title: 'Position X', key: 'position-x', min: 0, max: 1, step: 0.01});
-        addSlider(layout, {title: 'Position Y', key: 'position-y', min: 0, max: 1, step: 0.01});
+        addSlider(layout, { title: 'Size Scale', key: 'size-scale', min: 0.3, max: 3.0, step: 0.05 });
+        addSlider(layout, { title: 'Position X', key: 'position-x', min: 0, max: 1, step: 0.01 });
+        addSlider(layout, { title: 'Position Y', key: 'position-y', min: 0, max: 1, step: 0.01 });
 
         // ---- Status ---------------------------------------------------------
         const info = new Adw.PreferencesGroup();
         page.add(info);
 
-        const statusRow = new Adw.ActionRow({title: ''});
+        const statusRow = new Adw.ActionRow({ title: '' });
         info.add(statusRow);
 
         const updateStatus = () => {
             const now = GLib.DateTime.new_now_local();
             const year = now.get_year();
             const doy = now.get_day_of_year();
-            const total = isLeap(year) ? 366 : 365;
+            const total = isLeapYear(year) ? 366 : 365;
             const pct = ((doy / total) * 100).toFixed(1);
             statusRow.set_title(GLib.markup_escape_text(
                 `${now.format('%A, %-d %B %Y')}  \u2022  Day ${doy} / ${total}  \u2022  ${pct}% of ${year}`,
@@ -221,7 +219,7 @@ export default class DotYearPrefs extends ExtensionPreferences {
             return GLib.SOURCE_CONTINUE;
         });
 
-        const linkRow = new Adw.ActionRow({title: 'Source code'});
+        const linkRow = new Adw.ActionRow({ title: 'Source code' });
         linkRow.add_suffix(new Gtk.LinkButton({
             label: 'GitHub: github.com/mhdalik/dotyear',
             uri: REPO_URL,

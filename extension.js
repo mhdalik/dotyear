@@ -17,7 +17,6 @@ export default class DotYearExtension extends Extension {
         this._started = false;
         this._area = null;
         this._state = null;
-        this._ids = [];
         this._updateSource = 0;
         this._midnightSource = 0;
         this._raiseSource = 0;
@@ -142,6 +141,7 @@ export default class DotYearExtension extends Extension {
             reactive: false,       // never intercept pointer input
             can_focus: false,
             track_hover: false,
+            opacity: Main.overview.visible ? 0 : 255,
         });
         this._area.connect('repaint', area => this._repaint(area));
         Main.layoutManager._backgroundGroup.add_child(this._area);
@@ -202,8 +202,12 @@ export default class DotYearExtension extends Extension {
         const [w, h] = panelSize(this._state.scale);
         const cx = mon.x + clamp01(this._settings.get_double('position-x')) * mon.width;
         const cy = mon.y + clamp01(this._settings.get_double('position-y')) * mon.height;
-        const x = Math.round(Math.min(Math.max(cx - w / 2, mon.x), mon.x + mon.width - w));
-        const y = Math.round(Math.min(Math.max(cy - h / 2, mon.y), mon.y + mon.height - h));
+        const x = Math.round(w <= mon.width
+            ? Math.min(Math.max(cx - w / 2, mon.x), mon.x + mon.width - w)
+            : mon.x + (mon.width - w) / 2);
+        const y = Math.round(h <= mon.height
+            ? Math.min(Math.max(cy - h / 2, mon.y), mon.y + mon.height - h)
+            : mon.y + (mon.height - h) / 2);
 
         this._area.set_size(w, h);
         this._area.set_position(x, y);
